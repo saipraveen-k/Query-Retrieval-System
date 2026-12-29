@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException, Request, BackgroundTasks
 from pydantic import BaseModel
 from typing import Dict, Any
 import logging
-import json
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
@@ -12,12 +11,7 @@ router = APIRouter(prefix="/webhook", tags=["webhook"])
 class WebhookPayload(BaseModel):
     event_type: str
     data: Dict[str, Any]
-    timestamp: datetime = None
-
-    class Config:
-        json_encoders = {
-            datetime: lambda v: v.isoformat()
-        }
+    timestamp: datetime | None = None
 
 @router.post("/receive")
 async def receive_webhook(payload: WebhookPayload, request: Request, background_tasks: BackgroundTasks):
@@ -36,7 +30,7 @@ async def receive_webhook(payload: WebhookPayload, request: Request, background_
     try:
         # Log the webhook event
         logger.info(f"Received webhook: {payload.event_type}")
-        logger.info(f"Payload: {payload.dict()}")
+        logger.info(f"Payload: {payload.model_dump()}")
         
         # Process webhook based on event type
         background_tasks.add_task(process_webhook_event, payload)

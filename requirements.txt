@@ -2,10 +2,9 @@ fastapi
 uvicorn
 python-dotenv
 pydantic
-SQLAlchemy
+SQLAlchemy[asyncio]
 asyncpg
 openai
 pinecone
 PyMuPDF
-psycopg2-binary
-alembic
+requests

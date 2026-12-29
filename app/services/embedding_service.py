@@ -1,17 +1,19 @@
-import openai
-from app.core.config import settings
+from app.core.openai_client import get_openai
 
-# Initialize OpenAI client
-client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
+EMBEDDING_MODEL = "text-embedding-ada-002"
+BATCH_SIZE = 100
 
-async def get_embedding(text: str) -> list:
-    """Generate embeddings using OpenAI API."""
-    try:
-        response = client.embeddings.create(
-            model="text-embedding-ada-002",
-            input=text
+
+async def get_embeddings(texts: list[str]) -> list[list[float]]:
+    """Embed texts in batches, keeping their order."""
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), BATCH_SIZE):
+        response = await get_openai().embeddings.create(
+            model=EMBEDDING_MODEL, input=texts[start:start + BATCH_SIZE]
         )
-        return response.data[0].embedding
-    except Exception as e:
-        print(f"Error generating embedding: {e}")
-        return []
+        vectors.extend(item.embedding for item in response.data)
+    return vectors
+
+
+async def get_embedding(text: str) -> list[float]:
+    return (await get_embeddings([text]))[0]
