@@ -1,10 +1,11 @@
-import requests
-import json
+import os
 
-NGROK_URL = "https://71f243ddc018.ngrok-free.app"
+import requests
+
+BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
 
 def test_hackrx_run():
-    url = f"{NGROK_URL}/api/v1/hackrx/run"
+    url = f"{BASE_URL}/api/v1/hackrx/run"
     payload = {
         "questions": [
             "Does the policy cover knee surgery in Pune?",

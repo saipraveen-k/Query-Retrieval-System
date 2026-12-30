@@ -6,7 +6,7 @@ This project is a FastAPI-based backend that processes complex natural language 
 
 ## 🚀 Features
 
-- **PDF Processing**: Upload and parse policy PDF files with PyMuPDF
+- **PDF Processing**: Read policy PDFs from `data/` with PyMuPDF
 - **Intelligent Chunking**: Break documents into optimal text chunks for retrieval
 - **Semantic Search**: Generate embeddings using OpenAI `text-embedding-ada-002`
 - **Vector Database**: Store embeddings in Pinecone vector database
@@ -20,7 +20,7 @@ This project is a FastAPI-based backend that processes complex natural language 
 
 ## 📋 Prerequisites
 
-- Python 3.8+
+- Python 3.10+
 - PostgreSQL server
 - Pinecone account
 - OpenAI API key
@@ -36,13 +36,9 @@ cd llm_query_retriever
 ```
 
 ### 2. Create environment file
-Create a `.env` file in the root directory:
+Copy the template and fill in your own keys. Never commit `.env`.
 ```bash
-OPENAI_API_KEY=your_openai_key
-PINECONE_API_KEY=your_pinecone_key
-PINECONE_ENV=us-west1-gcp
-PINECONE_INDEX=llm-embeddings
-DATABASE_URL=postgresql+asyncpg://user:password@localhost/hackrx_db
+cp .env.example .env
 ```
 
 ### 3. Install dependencies
@@ -62,10 +58,7 @@ CREATE USER your_user WITH PASSWORD 'your_password';
 GRANT ALL PRIVILEGES ON DATABASE hackrx_db TO your_user;
 ```
 
-3. Run database migrations:
-```bash
-alembic upgrade head
-```
+The app creates its table when it starts.
 
 ---
 
@@ -115,22 +108,24 @@ The API will be available at: `http://localhost:8000`
   "results": [
     {
       "question": "Does the policy cover knee surgery in Pune?",
-      "answer": "Yes, knee surgery is covered...",
-      "confidence": 0.95,
-      "source_clauses": [...]
+      "decision": "yes",
+      "justification": "Joint surgery is covered after the waiting period.",
+      "source_clauses": ["..."]
     }
   ]
 }
 ```
 
+`decision` is `yes`, `no` or `not sure`. `file_path` must be a PDF in `data/`. The first question about a document takes longer, because it is read and indexed then.
+
 ### 2. Webhook Endpoint
-**POST** `/webhook/process`
+**POST** `/webhook/receive`
 
 #### Request Body:
 ```json
 {
-  "event_type": "document_processed",
-  "data": {...}
+  "event_type": "document_uploaded",
+  "data": {"filename": "example.pdf"}
 }
 ```
 
@@ -147,6 +142,12 @@ curl -X POST http://localhost:8000/api/v1/hackrx/run \
     "questions": ["Does the policy cover knee surgery?"],
     "file_path": "data/BAJAJ.pdf"
   }'
+```
+
+### Automated tests (no keys needed):
+```bash
+pip install -r requirements-dev.txt
+pytest
 ```
 
 ### Using the test client:
@@ -174,6 +175,7 @@ Query-Retrieval-System/
 │   ├── schemas/
 │   │   └── hackrx.py          # Pydantic schemas
 │   └── services/
+│       ├── ingest_service.py     # Loads a PDF into the index
 │       ├── embedding_service.py  # Embedding generation
 │       ├── retrieval_service.py  # Document retrieval
 │       ├── gpt_service.py        # GPT-4 integration
@@ -193,7 +195,7 @@ Query-Retrieval-System/
 |----------|-------------|---------|
 | `OPENAI_API_KEY` | OpenAI API key | `sk-...` |
 | `PINECONE_API_KEY` | Pinecone API key | `...` |
-| `PINECONE_ENV` | Pinecone environment | `us-west1-gcp` |
+| `PINECONE_ENV` | AWS region for the index | `us-east-1` |
 | `PINECONE_INDEX` | Pinecone index name | `llm-embeddings` |
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql+asyncpg://...` |
 
