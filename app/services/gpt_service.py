@@ -27,7 +27,8 @@ async def answer_question(question: str, chunks: list[str]) -> dict:
         return dict(NOT_FOUND)
     excerpts = "\n\n---\n\n".join(chunks)
     response = await get_openai().chat.completions.create(
-        model="gpt-4o",
+        model="gpt-6-luna",
+        reasoning_effort="none",
         messages=[
             {"role": "system", "content": INSTRUCTIONS},
             {"role": "user", "content": f"Question: {question}\n\nExcerpts:\n{excerpts}"},
